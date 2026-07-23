@@ -1,0 +1,4 @@
+--- FINAL BENCHMARKING RESULTS (7.5 Million Rows) ---
+Standard Table Average Execution: 87.73 ms
+Hypertable Average Execution:     52.80 ms
+Performance Gain: Hypertable is 66.2% faster.

@@ -1,0 +1,104 @@
+====================================================================
+TEAM NULL POINTERS: PROJECT EXECUTION & DEMO GUIDE
+Enterprise-Grade Distributed Time-Series Pipeline
+====================================================================
+
+PREREQUISITES:
+- Docker and Docker Compose installed on the host machine.
+- Python 3 with psycopg2 installed (pip install psycopg2-binary).
+- GCC compiler for the C-Simulator.
+
+--------------------------------------------------------------------
+PART 0: INFRASTRUCTURE INITIALIZATION (COLD BOOT)
+--------------------------------------------------------------------
+If running this project for the first time on a new machine, you must 
+build the database and visualization containers from scratch.
+
+1. Navigate to the project root directory containing 'docker-compose.yml'.
+2. Build and start the infrastructure in the background:
+   docker-compose up -d
+
+3. Verify the containers (quant_db and quant_grafana) are active:
+   docker ps
+
+*(Note: TimescaleDB is mapped to the host on port 5433 to avoid conflicts 
+with default local PostgreSQL installations. Grafana is mapped to 3000).*
+
+--------------------------------------------------------------------
+PART 1: COMPILATION & BENCHMARKING (STATIC SCALE TEST)
+--------------------------------------------------------------------
+This phase builds the database schema, loads the base data, clones it to 
+7.5+ million rows, and runs the comparative speed test.
+
+1. Compile the C-Simulator:
+   gcc market_sim.c -o market_sim
+
+2. Make the orchestrator script executable:
+   chmod +x run_project.sh
+
+3. Execute the orchestrator:
+   ./run_project.sh
+
+   *(Wait for the script to finish. It will print the performance 
+   comparison between the Standard Table and the Hypertable to the 
+   terminal and save it to benchmark_results.txt)*
+
+--------------------------------------------------------------------
+PART 2: LIVE PIPELINE PREPARATION (THE CLEAN SLATE)
+--------------------------------------------------------------------
+Before running the live microburst demo, we must wipe the 7.5 million 
+synthetic benchmarking rows, otherwise the Grafana chart will be 
+unreadable.
+
+1. Open a terminal and run the wipe command (connecting externally):
+   psql -U postgres -h localhost -p 5433 -d quant_lab_db -c "TRUNCATE market_ticks CASCADE;"
+   (Password: quantpassword)
+
+2. Configure the Grafana Database Connection:
+   - Open browser to localhost:3000
+   - Login with default credentials (admin / admin) and skip password change.
+   - Go to Connections > Add new connection > PostgreSQL
+   - Configure the exact settings below (using internal Docker networking):
+       Host: quant_db:5432
+       Database: quant_lab_db
+       User: postgres
+       Password: quantpassword
+       TLS/SSL Mode: disable
+       TimescaleDB: Enable the toggle switch
+   - Click "Save & test" (It should say "Database Connection OK")
+
+3. Import the Dashboard:
+   - Go to Dashboards > New > Import
+   - Upload the included 'candlestick_dashboard.json' file.
+   - Select the PostgreSQL data source you just created from the dropdown.
+   - Click Import.
+   - Top Right: Set Time Range to "Last 30 minutes"
+   - Top Right: Set Auto-Refresh to "5s"
+
+--------------------------------------------------------------------
+PART 3: LIVE PIPELINE EXECUTION (VELOCITY TEST)
+--------------------------------------------------------------------
+This phase requires two separate terminal windows.
+
+1. Start the Intelligent Gateway (Terminal 1):
+   python3 receiver.py
+   *(Wait until it prints: "TCP Gateway listening on port 9000...")*
+
+2. Fire the Microburst (Terminal 2):
+   ./market_sim
+   *(This blasts the 150,000 tick CSV over the TCP socket)*
+
+3. Observe the Results:
+   - Watch Terminal 1 as the database natively calculates the MACD and 
+     triggers the BUY and SELL algorithm alerts.
+   - Watch the Grafana dashboard dynamically draw the 30-minute 
+     candlesticks, volume bars, and VWAP overlay with zero latency.
+
+--------------------------------------------------------------------
+TEARDOWN / RESET:
+If you wish to repeat the live demo, simply hit Ctrl+C to stop 
+receiver.py, re-run the TRUNCATE command from Part 2, and start Part 3.
+
+To completely spin down the infrastructure and free up ports:
+   docker-compose down
+====================================================================

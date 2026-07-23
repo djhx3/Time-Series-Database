@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    container_name: quant_db
+    environment:
+      - POSTGRES_PASSWORD=quantpassword
+      - POSTGRES_DB=quant_lab_db
+    ports:
+      - "5433:5432"
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: quant_grafana
+    ports:
+      - "3000:3000"

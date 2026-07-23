@@ -1,0 +1,14 @@
+# ============================================================
+# DBMS Lab Project: High-Frequency Financial Time-Series DB
+# Python dependencies — install with: pip install -r requirements.txt
+# ============================================================
+
+# --- Core pipeline (receiver.py, benchmark.py) ---
+psycopg2-binary==2.9.11
+
+# --- Data fetching (fetch_massive_data.py, fetch_real_data.py) ---
+yfinance==1.2.1
+pandas==2.1.4
+
+# --- Binance historical data pull (fetch_binance.py) ---
+requests==2.31.0
